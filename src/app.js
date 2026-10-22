@@ -12,10 +12,15 @@ import withdrawalRouter from "./routes/withdrawalRoutes.js"
 const app = express()
 
 app.use(helmet())
-const allowedOrigins = (process.env.FRONTEND_URL || "")
+const productionOrigins = [
+    "https://www.realcapitaltrading.com",
+    "https://realcapitaltrading.com",
+];
+const configuredOrigins = (process.env.FRONTEND_URL || "")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
+const allowedOrigins = [...new Set([...productionOrigins, ...configuredOrigins])];
 
 app.use(cors({
     origin(origin, callback) {
@@ -29,8 +34,9 @@ app.use(cors({
         error.status = 403;
         return callback(error);
     },
-    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true,
     optionsSuccessStatus: 204,
 }))
 app.use(express.json({ limit: "32kb" }))
