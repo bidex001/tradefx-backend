@@ -176,17 +176,12 @@ export async function signup(req, res) {
             );
         }
 
-        try {
-            await issueActionToken(user, "verify_email");
-        } catch (emailError) {
-            console.error("Verification email could not be sent:", emailError.message);
-            return res.status(201).json({ message: "Account created. You can sign in now, but email verification could not be sent. Use the verification page to try again; verification is required for password recovery.", user });
-        }
-
-        // 7. Return the account details
+        // Sign the new user in immediately; email verification is disabled for signup.
+        const token = generateToken({ ...user, role: "user" });
         return res.status(201).json({
-            message: "Account created. You can sign in now; verify your email to enable password recovery.",
-            user
+            message: "Account created. You are now signed in.",
+            token,
+            user: { ...user, role: "user" }
         });
 
     } catch (error) {
