@@ -176,12 +176,26 @@ export async function signup(req, res) {
             );
         }
 
-        // Sign the new user in immediately; email verification is disabled for signup.
-        const token = generateToken({ ...user, role: "user" });
+        await notifyAdminsByEmail(
+            "New user registered",
+            `A new user created an account.\n\nName: ${user.name}\nEmail: ${user.email}\nCountry: ${user.country || "Not provided"}\nUser ID: ${user.id}`
+        );
+
+        try {
+            await issueActionToken(user, "verify_email");
+        } catch (emailError) {
+            console.error("Verification email could not be sent:", emailError.message);
+            return res.status(201).json({
+                message: "Account created, but the verification email could not be sent. Use the verification page to request another email.",
+                user,
+                verificationEmailSent: false
+            });
+        }
+
         return res.status(201).json({
-            message: "Account created. You are now signed in.",
-            token,
-            user: { ...user, role: "user" }
+            message: "Account created. Check your email for a verification link before signing in.",
+            user,
+            verificationEmailSent: true
         });
 
     } catch (error) {
@@ -229,6 +243,13 @@ export async function login(req, res) {
             });
         }
 
+        if (!user.is_verified) {
+            return res.status(403).json({
+                message: "Please verify your email before signing in.",
+                code: "EMAIL_NOT_VERIFIED"
+            });
+        }
+
         // Check if the account is active
         if (!user.is_active) {
             return res.status(403).json({
@@ -248,6 +269,11 @@ export async function login(req, res) {
         }
 
         const token = generateToken(user);
+
+        await notifyAdminsByEmail(
+            "User signed in",
+            `A user signed in successfully.\n\nName: ${user.name}\nEmail: ${user.email}\nUser ID: ${user.id}`
+        );
 
         return res.status(200).json({
             message: "login successful",

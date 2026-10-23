@@ -212,6 +212,14 @@ export async function approveDeposit(req,res) {
                 message: `Your ${before.cryptocurrency} deposit for ${before.amount} was approved.`,
                 type: "deposit",
             });
+            const { data: requester } = await supabase.from("users")
+                .select("name,email")
+                .eq("id", before.user_id)
+                .maybeSingle();
+            await notifyAdminsByEmail(
+                "Deposit approved and transaction processed",
+                `A pending deposit was approved.\n\nName: ${requester?.name || "Unavailable"}\nEmail: ${requester?.email || "Unavailable"}\nAmount: ${before.amount} ${String(before.cryptocurrency).toUpperCase()}\nDeposit ID: ${before.id}`
+            );
         }
 
         return res.status(200).json({

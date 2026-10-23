@@ -1,6 +1,7 @@
 
 import supabase from "../config/supabase.js";
 import { createNotification } from "../utilis/notifications.js";
+import { notifyAdminsByEmail } from "../utilis/adminEmailNotifications.js";
 
 // GET /api/user/packages
 export const getPackages = async (req, res) => {
@@ -114,6 +115,15 @@ export const activatePackage = async (req, res) => {
             message: "Your package was successfully activated.",
             type: "package",
         });
+
+        const { data: requester } = await supabase.from("users")
+            .select("name,email")
+            .eq("id", userId)
+            .maybeSingle();
+        await notifyAdminsByEmail(
+            "User transaction: package activation",
+            `A user activated a package.\n\nName: ${requester?.name || "Unavailable"}\nEmail: ${requester?.email || "Unavailable"}\nPackage ID: ${packageId}\nAmount: ${numericAmount}\nDetails: ${JSON.stringify(data)}`
+        );
 
         return res.status(201).json(data);
     } catch (error) {

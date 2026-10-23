@@ -1,5 +1,6 @@
 import supabase from "../config/supabase.js";
 import { createNotification } from "../utilis/notifications.js";
+import { notifyAdminsByEmail } from "../utilis/adminEmailNotifications.js";
 
 const supportedCryptocurrencies = new Set(["bitcoin", "ethereum", "litecoin"]);
 
@@ -45,6 +46,15 @@ export async function createWithdrawal(req, res) {
             message: `Your ${coin} withdrawal request for ${amount} is pending review. No funds have been sent.`,
             type: "withdrawal",
         });
+
+        const { data: requester } = await supabase.from("users")
+            .select("name,email")
+            .eq("id", req.user.userId)
+            .maybeSingle();
+        await notifyAdminsByEmail(
+            "New withdrawal request",
+            `A user submitted a withdrawal request for review.\n\nName: ${requester?.name || "Unavailable"}\nEmail: ${requester?.email || "Unavailable"}\nAmount: ${amount} ${coin.toUpperCase()}\nDestination address: ${wallet_address.trim()}\nRequest ID: ${withdrawal.id}\nStatus: ${withdrawal.status}`
+        );
 
         return res.status(201).json({
             message: "Your withdrawal request has been recorded and is pending review. No funds have been sent.",

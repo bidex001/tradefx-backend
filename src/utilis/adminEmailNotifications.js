@@ -5,21 +5,20 @@ export async function notifyAdminsByEmail(subject, text) {
     try {
         const { data: admins, error } = await supabase.from("users")
             .select("email")
-            .eq("role", "admin")
-            .eq("is_active", true);
+            .eq("role", "admin");
 
         if (error) throw error;
 
-        const recipients = [...new Set((admins || [])
+        const recipients = new Set((admins || [])
             .map((admin) => admin.email?.trim().toLowerCase())
-            .filter(Boolean))];
+            .filter(Boolean));
 
-        if (recipients.length === 0) {
+        if (recipients.size === 0) {
             console.warn("Admin email notification skipped: no active admin email addresses found.");
             return false;
         }
 
-        const results = await Promise.allSettled(recipients.map((email) => sendAuthEmail(email, subject, text)));
+        const results = await Promise.allSettled([...recipients].map((email) => sendAuthEmail(email, subject, text)));
         const failures = results.filter((result) => result.status === "rejected");
         if (failures.length) {
             console.error("Some admin email notifications failed:", failures.map((result) => result.reason?.message));
