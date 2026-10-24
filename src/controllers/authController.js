@@ -6,7 +6,7 @@ import { sendAuthEmail } from "../utilis/email.js";
 import { notifyAdminsByEmail } from "../utilis/adminEmailNotifications.js";
 
 const hashActionToken = (token) => createHash("sha256").update(token).digest("hex");
-const frontendUrl = () => (process.env.FRONTEND_URL || "http://localhost:3000").split(",")[0].trim().replace(/\/$/, "");
+const frontendUrl = () => (process.env.FRONTEND_URL || "https://www.realcapitaltrading.com").split(",")[0].trim().replace(/\/$/, "");
 
 async function issueActionToken(user, type) {
     const { error: clearError } = await supabase.from("auth_action_tokens").delete().eq("user_id", user.id).eq("purpose", type);
