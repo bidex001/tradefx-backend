@@ -7,5 +7,10 @@ export async function sendAuthEmail(to, subject, text) {
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ from, to: [to], subject, text }),
     });
-    if (!response.ok) throw new Error(`Email provider returned ${response.status}`);
+    if (!response.ok) {
+        // Resend's response body contains actionable configuration errors (for
+        // example, an unverified sender domain). Keep it in server logs only.
+        const detail = (await response.text()).slice(0, 1000);
+        throw new Error(`Email provider returned ${response.status}${detail ? `: ${detail}` : ""}`);
+    }
 }
